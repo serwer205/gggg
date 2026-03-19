@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Викторина</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .quiz-container {
+            background-color: white;
+            border-radius: 10px;
+            box-shadow: 0 0 20px rgba(0,0,0,0.2);
+            padding: 30px;
+            max-width: 600px;
+            width: 90%;
+        }
+        
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 30px;
+        }
+        
+        .question {
+            font-size: 20px;
+            color: #333;
+            margin-bottom: 20px;
+            font-weight: bold;
+        }
+        
+        .options {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        
+        .option {
+            display: flex;
+            align-items: center;
+            padding: 10px;
+            background-color: #f5f5f5;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+        
+        .option:hover {
+            background-color: #e0e0e0;
+        }
+        
+        .option input[type="radio"] {
+            margin-right: 10px;
+            cursor: pointer;
+        }
+        
+        .option label {
+            cursor: pointer;
+            flex-grow: 1;
+        }
+        
+        .option.correct {
+            background-color: #4CAF50;
+            color: white;
+        }
+        
+        .option.wrong {
+            background-color: #f44336;
+            color: white;
+        }
+        
+        .button-container {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 30px;
+            gap: 10px;
+        }
+        
+        button {
+            padding: 12px 24px;
+            font-size: 16px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+            flex: 1;
+        }
+        
+        #submit {
+            background-color: #4CAF50;
+            color: white;
+        }
+        
+        #submit:hover {
+            background-color: #45a049;
+        }
+        
+        #next {
+            background-color: #2196F3;
+            color: white;
+        }
+        
+        #next:hover {
+            background-color: #1976D2;
+        }
+        
+        #restart {
+            background-color: #ff9800;
+            color: white;
+        }
+        
+        #restart:hover {
+            background-color: #f57c00;
+        }
+        
+        .score {
+            text-align: center;
+            font-size: 24px;
+            font-weight: bold;
+            color: #333;
+            margin-top: 20px;
+            padding: 20px;
+            background-color: #f5f5f5;
+            border-radius: 5px;
+        }
+        
+        .hidden {
+            display: none;
+        }
+        
+        .feedback {
+            margin-top: 20px;
+            padding: 10px;
+            border-radius: 5px;
+            text-align: center;
+        }
+        
+        .feedback.correct {
+            background-color: #4CAF50;
+            color: white;
+        }
+        
+        .feedback.wrong {
+            background-color: #f44336;
+            color: white;
+        }
+    </style>
+</head>
+<body>
+    <div class="quiz-container">
+        <h1>🎯 Викторина</h1>
+        
+        <div id="quiz">
+            <div class="question" id="question">Загрузка вопроса...</div>
+            
+            <div class="options" id="options"></div>
+            
+            <div class="button-container">
+                <button id="submit">Ответить</button>
+                <button id="next" class="hidden">Следующий вопрос</button>
+                <button id="restart" class="hidden">Начать заново</button>
+            </div>
+            
+            <div id="feedback" class="feedback hidden"></div>
+            
+            <div id="score" class="hidden"></div>
+        </div>
+    </div>
+
+    <script>
+        const questions = [
+            {
+                question: "Какая планета самая большая в Солнечной системе?",
+                options: ["Марс", "Сатурн", "Юпитер", "Нептун"],
+                correct: 2
+            },
+            {
+                question: "Кто написал роман 'Война и мир'?",
+                options: ["Ф.М. Достоевский", "Л.Н. Толстой", "А.С. Пушкин", "И.С. Тургенев"],
+                correct: 1
+            },
+            {
+                question: "Сколько континентов на Земле?",
+                options: ["5", "6", "7", "8"],
+                correct: 2
+            },
+            {
+                question: "Какое животное является символом Австралии?",
+                options: ["Коала", "Кенгуру", "Утконос", "Вомбат"],
+                correct: 1
+            },
+            {
+                question: "В каком году человек впервые высадился на Луну?",
+                options: ["1965", "1969", "1972", "1958"],
+                correct: 1
+            }
+        ];
+
+        let currentQuestion = 0;
+        let score = 0;
+        let selectedOption = null;
+        let answered = false;
+
+        const questionElement = document.getElementById('question');
+        const optionsElement = document.getElementById('options');
+        const submitButton = document.getElementById('submit');
+        const nextButton = document.getElementById('next');
+        const restartButton = document.getElementById('restart');
+        const feedbackElement = document.getElementById('feedback');
+        const scoreElement = document.getElementById('score');
+
+        function loadQuestion() {
+            const question = questions[currentQuestion];
+            questionElement.textContent = `Вопрос ${currentQuestion + 1}/${questions.length}: ${question.question}`;
+            
+            optionsElement.innerHTML = '';
+            question.options.forEach((option, index) => {
+                const optionDiv = document.createElement('div');
+                optionDiv.className = 'option';
+                
+                const radio = document.createElement('input');
+                radio.type = 'radio';
+                radio.name = 'option';
+                radio.value = index;
+                radio.id = `option${index}`;
+                
+                const label = document.createElement('label');
+                label.htmlFor = `option${index}`;
+                label.textContent = option;
+                
+                optionDiv.appendChild(radio);
+                optionDiv.appendChild(label);
+                
+                optionDiv.addEventListener('click', () => {
+                    if (!answered) {
+                        radio.checked = true;
+                        selectedOption = index;
+                    }
+                });
+                
+                optionsElement.appendChild(optionDiv);
+            });
+            
+            submitButton.classList.remove('hidden');
+            nextButton.classList.add('hidden');
+            feedbackElement.classList.add('hidden');
+            answered = false;
+            selectedOption = null;
+        }
+
+        function submitAnswer() {
+            if (selectedOption === null) {
+                alert('Пожалуйста, выберите ответ!');
+                return;
+            }
+            
+            answered = true;
+            const question = questions[currentQuestion];
+            const isCorrect = selectedOption === question.correct;
+            
+            if (isCorrect) {
+                score++;
+                feedbackElement.textContent = '✅ Правильно! Молодец!';
+                feedbackElement.className = 'feedback correct';
+            } else {
+                feedbackElement.textContent = `❌ Неправильно. Правильный ответ: ${question.options[question.correct]}`;
+                feedbackElement.className = 'feedback wrong';
+            }
+            
+            // Подсветка правильного и неправильного ответов
+            const options = document.querySelectorAll('.option');
+            options.forEach((option, index) => {
+                if (index === question.correct) {
+                    option.classList.add('correct');
+                } else if (index === selectedOption && index !== question.correct) {
+                    option.classList.add('wrong');
+                }
+            });
+            
+            submitButton.classList.add('hidden');
+            feedbackElement.classList.remove('hidden');
+            
+            if (currentQuestion < questions.length - 1) {
+                nextButton.classList.remove('hidden');
+            } else {
+                showResults();
+            }
+        }
+
+        function nextQuestion() {
+            currentQuestion++;
+            loadQuestion();
+        }
+
+        function showResults() {
+            questionElement.classList.add('hidden');
+            optionsElement.classList.add('hidden');
+            submitButton.classList.add('hidden');
+            nextButton.classList.add('hidden');
+            feedbackElement.classList.add('hidden');
+            
+            scoreElement.classList.remove('hidden');
+            const percentage = (score / questions.length) * 100;
+            let message = '';
+            
+            if (percentage === 100) {
+                message = '🏆 Идеально! Ты настоящий гений!';
+            } else if (percentage >= 80) {
+                message = '🌟 Отлично! Ты очень умный!';
+            } else if (percentage >= 60) {
+                message = '👍 Хорошо! Продолжай в том же духе!';
+            } else if (percentage >= 40) {
+                message = '📚 Неплохо, но можно лучше!';
+            } else {
+                message = '💪 Не расстраивайся, попробуй еще раз!';
+            }
+            
+            scoreElement.innerHTML = `
+                <div class="score">
+                    <h2>Игра окончена!</h2>
+                    <p>Твой результат: ${score} из ${questions.length}</p>
+                    <p>${message}</p>
+                    <p>${percentage}% правильных ответов</p>
+                </div>
+            `;
+            
+            restartButton.classList.remove('hidden');
+        }
+
+        function restartQuiz() {
+            currentQuestion = 0;
+            score = 0;
+            
+            questionElement.classList.remove('hidden');
+            optionsElement.classList.remove('hidden');
+            scoreElement.classList.add('hidden');
+            restartButton.classList.add('hidden');
+            
+            loadQuestion();
+        }
+
+        submitButton.addEventListener('click', submitAnswer);
+        nextButton.addEventListener('click', nextQuestion);
+        restartButton.addEventListener('click', restartQuiz);
+
+        loadQuestion();
+    </script>
+</body>
+</html>
